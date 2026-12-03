@@ -1,0 +1,25 @@
+name: Redirect pull requests to your own fork
+on:
+  pull_request_target:
+    types: [opened, reopened]
+permissions:
+  pull-requests: write
+  issues: write
+jobs:
+  redirect:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment and close
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr comment "$PR" -R "$REPO" --body "Hi @$AUTHOR 👋 This pull request was opened against the **shared class repository**, but for this lab it belongs in **your own fork**.
+
+          When you open the pull request, change **base repository** to \`$AUTHOR/${REPO#*/}\` (left-hand dropdown) and **base** to \`main\`.
+
+          I've closed this one for you. No harm done, and your branch is still safe in your fork."
+          gh pr close "$PR" -R "$REPO"
